@@ -7,6 +7,7 @@ const nameOf=id=>id===11?"Au hasard":CREW[id].name;
 const scoreLabel=n=>Number(n).toLocaleString("fr-CA");
 const touch=()=>matchMedia("(pointer:coarse)").matches||innerWidth<750;
 const screen= $("selection"),play=$("play"),shade=$("shade"),modal=$("modal");
+const cinema=$("cinema"),video=$("introVideo");
 const stick=$("stick"),renderer=new Painter($("arena"));
 let selected=0,game=null,open=null,lastFocus,frame=0,prior=0,joy=null,held=new Set(),high=0,displayed=-1,ready=false,storySeen,said;
 try{high=Number(localStorage.getItem("zpii-score"))||0}catch{}
@@ -32,6 +33,7 @@ function setRecord(){
  if(high>0)$("best").textContent="Record "+scoreLabel(high)
 }
 function syncSound(){
+ video.muted=Music.muted;
  for(const el of document.querySelectorAll(".sound")){
    el.innerHTML=svg(Music.muted?"mute":"sound")+(el.dataset.label?(Music.muted?"Son coupé":"Son activé"):"");
    el.setAttribute("aria-label",el.title=Music.muted?"Activer le son":"Couper le son");
@@ -70,10 +72,74 @@ function home(){
  document.body.classList.remove("ingame");screen.hidden=false;play.hidden=true;choose(selected,true);
  window.scrollTo(0,0)
 }
-function start(){
+// Aucun MP4 demandé à l'accueil. Le cadrage est choisi au lancement de la vidéo.
+function filmSrc(mode){return "films/"+mode+".mp4"}
+let session=null,seen=false;
+try{seen=localStorage.getItem("zpii-intro-v1")==="1"}catch{}
+function finishFilm(reason="skip"){
+ if(!session)return;
+ const {launch,timer}=session,failed=reason==="error";
+ session=null;clearTimeout(timer);
+ if(!failed){
+   seen=true;try{localStorage.setItem("zpii-intro-v1","1")}catch{}
+ }
+ video.pause();video.removeAttribute("src");video.load();
+ cinema.hidden=true;screen.inert=false;document.body.classList.remove("watching");
+ if(launch)start(reason==="end");
+ else{
+    $("watch").focus({preventScroll:true});
+    if(failed)show("film",'<h2 id="mt">Le film a figé !</h2><p>Ton navigateur n’a pas pu lire l’intro. Tu peux jouer tout de suite ou revoir le film sur le site du jeu.</p>'+mainBtn("resume","Retour au chalet"))
+ }
+}
+function filmButton(){
+ const b=$("filmPause");
+ b.innerHTML=svg(video.paused?"play":"pause");
+ b.setAttribute("aria-label",b.title=video.paused?"Continuer l’intro":"Pause")
+}
+function playFilm(){
+ const current=session;
+ video.play().catch(e=>{
+    if(session!==current||e.name==="AbortError")return;
+    if(e.name!=="NotAllowedError"){finishFilm("error");return}
+    clearTimeout(current.timer);filmButton();
+    $("loadingFilm").textContent="Touche l’écran pour lancer l’intro"
+ })
+}
+function toggleFilm(){
+ if(!session)return;
+ if(video.paused)playFilm();else video.pause()
+}
+function intro(launch){
+ if(session||game||open)return;
+ Music.unlock();resetInputs();
+ const vertical=innerHeight>innerWidth,src=filmSrc(vertical?"portrait":"paysage");
+ session={launch,timer:setTimeout(()=>finishFilm("error"),src.startsWith("data:")?3000:10000)};
+ screen.inert=true;cinema.hidden=false;document.body.classList.add("watching");
+ $("skipIntro").innerHTML=(launch?"Passer":"Retour")+svg(launch?"dash":"arrow");
+ $("skipIntro").focus({preventScroll:true});
+ $("loadingFilm").textContent="On chauffe le spa…";video.classList.add("waiting");
+ video.muted=Music.muted;
+ video.classList.toggle("vertical",vertical);
+ video.src=src;
+ playFilm()
+}
+function debut(){
+ if(!ready||session)return;
+ if(seen||reduced)start();else intro(true)
+}
+$("watch").onclick=()=>intro(false);
+$("skipIntro").onclick=()=>finishFilm();
+$("filmPause").onclick=video.onclick=toggleFilm;
+video.onplay=filmButton;
+video.onpause=()=>{if(session){clearTimeout(session.timer);filmButton()}};
+video.onplaying=()=>{if(session){clearTimeout(session.timer);video.classList.remove("waiting");filmButton()}};
+video.onerror=()=>{if(video.hasAttribute("src"))finishFilm("error")};
+video.onended=()=>finishFilm("end");
+function start(apresFilm=false){
  if(!ready)return;
  Music.unlock();Music.fx("pick",6);close();cancelAnimationFrame(frame);
  game=new Party(selected===11?Math.floor(Math.random()*11):selected,after);
+ if(apresFilm)game.notice.line="Le dépôt est foutu. Sors les "+game.goal+" premiers zombies du chalet pis sauve la gang !";
  document.body.classList.add("ingame");screen.hidden=true;play.hidden=false;
  window.scrollTo(0,0);renderer.resize();displayed=-1;storySeen=null;said=null;
  $("story").hidden=true;$("say").hidden=true;
@@ -94,7 +160,7 @@ function help(){
 }
 function pause(){
  if(!game||open||game.state!=="run")return;
- show("pause",kicker(game.zone.title+" · "+game.alive+" en vie")+'<h2 id="mt">Pause pipi</h2>'+
+ show("pause",kicker("Nuit "+game.round+" · "+game.zone.title+" · "+game.alive+" en vie")+'<h2 id="mt">Pause pipi</h2>'+
  mainBtn("resume","Reprendre")+'<div class="menuRow"><button class="secondary sound" data-label="1"></button>'+btn("rules","Commandes")+'</div>'+
  '<div class="menuRow">'+btn("confirm","Quitter la partie")+'</div>')
 }
@@ -124,7 +190,7 @@ function after(state){
  const result='<div class="stats"><span><b class="scoreBig">'+scoreLabel(m.score)+'</b>Points</span><span><b class="scoreBig">'+m.kills+'</b>Victimes</span><span><b class="scoreBig">'+m.alive+'/11</b>En vie</span></div>';
  const message=win?m.zone.exit:"Les onze chums sont morts. Y’a juste la facture de location qui est encore en vie.";
  show(state,kicker("Nuit "+m.round+" · "+m.zone.title)+'<h2 id="mt">'+(win?"Le party est sauvé !":"Game over")+'</h2><p>'+message+'</p>'+result+'<p><em>'+best.name+'</em> mène le carnage avec '+best.frags+' zombies. La meilleure série de la gang atteint '+m.longest+'.</p>'+
- (win?mainBtn("next","Une autre nuit !")+'<p class="tip">Les morts restent morts, et ça va brasser plus fort.</p>':mainBtn("again","Rejouer"))+
+ (win?mainBtn("next","Une autre nuit !")+'<p class="tip">Six zombies de plus par décor. Ils courent plus vite et encaissent plus de coups. Tu gardes tes bonus et tes survivants.</p>':mainBtn("again","Rejouer"))+
  '<div class="menuRow">'+btn("scorecard","Bilan des chums")+btn("home","Accueil")+'</div><div class="menuRow">'+btn("souvenir","Ma carte de score")+'</div>')
 }
 function scorecard(){
@@ -221,7 +287,7 @@ for(const id of ["dash","power"]){
  $(id).addEventListener("click",e=>{if(e.detail===0)shotKey(id)})
 }
 $("active").onclick=$("swap").onclick=roster;$("pause").onclick=pause;
-$("go").onclick=start;$("help").onclick=help;
+$("help").onclick=help;
 $("grid").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)choose(Number(b.dataset.i))});
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
@@ -237,9 +303,14 @@ document.addEventListener("fullscreenchange",syncSound);
 window.addEventListener("keydown",e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  const k=e.key.toLowerCase();
+ if(session){
+   if(k==="escape"){e.preventDefault();if(!e.repeat)finishFilm()}
+   if(k===" "||k==="p"){e.preventDefault();if(!e.repeat)toggleFilm()}
+   return
+ }
  if(open){
    if(e.key==="Escape"&&!e.repeat){
-     if(["help","pause","rules","reserve","confirm"].includes(open))close();
+     if(["help","film","pause","rules","reserve","confirm"].includes(open))close();
      else if(open==="scorecard"||open==="souvenir")after(game.state)
    }
    return
@@ -248,7 +319,7 @@ window.addEventListener("keydown",e=>{
    if(k.startsWith("arrow")){
      e.preventDefault();const delta={arrowright:1,arrowleft:-1,arrowup:-4,arrowdown:4}[k];
      if(delta){choose((selected+delta+12)%12);$("grid").children[selected].focus({preventScroll:true})}
-   }else if(k==="enter"&&(!document.activeElement.closest("button")||document.activeElement.closest("#grid"))){e.preventDefault();start()}
+   }else if(k==="enter"&&(!document.activeElement.closest("button")||document.activeElement.closest("#grid"))){e.preventDefault();if(!e.repeat)debut()}
    return
  }
  if(["arrowright","arrowleft","arrowdown","arrowup","a","d","w","s","z","q","e","shift"," ","escape","p"].includes(k))e.preventDefault();
@@ -258,7 +329,7 @@ window.addEventListener("keydown",e=>{
  if(k==="escape"||k==="p")pause()
 });
 window.addEventListener("keyup",e=>held.delete(e.key.toLowerCase()));
-function lostFocus(){resetInputs();if(game&&!open)pause()}
+function lostFocus(){resetInputs();if(session)video.pause();if(game&&!open)pause()}
 window.addEventListener("blur",lostFocus);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lostFocus()});
 const rescale=()=>{if(game){resetInputs();renderer.resize();renderer.draw(game)}};
@@ -271,7 +342,7 @@ function poster(){
 function prepare(){
  $("go").disabled=true;$("go").textContent="Chargement…";
  loadArt().then(()=>{
-  ready=true;$("go").disabled=false;$("go").onclick=start;choose(selected,true)
+  ready=true;$("go").disabled=false;$("go").onclick=debut;choose(selected,true)
  }).catch(e=>{
   console.error("Illustration manquante",e.message);
   $("go").disabled=false;$("go").textContent="Réessayer le chargement";$("go").onclick=prepare

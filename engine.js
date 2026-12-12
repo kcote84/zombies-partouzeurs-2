@@ -44,7 +44,8 @@ class Party{
    this.mobs=[];this.bolts=[];this.loot=[];this.traps=[];this.sparks=[];this.stains=[];this.flies=[];
    this.fx=[];this.text=[];this.summons=[];this.pulses=[];this.timers={};
    this.combo=0;this.comboTime=0;
-   this.notice={name:this.zone.title,line:this.zone.intro,until:3.35};
+   this.notice={name:"Nuit "+this.round+" · "+this.zone.title,line:this.zone.intro,until:3.35};
+   if(this.round>1&&this.level%4===0)this.notice.line="Y’en a "+this.goal+" à sortir avant Gros Buck. Pis les morts d’hier sont encore morts.";
    this.bubble=null;
    for(let i=0;i<4+Math.min(this.level,3);i++){
      const a=i*TAU/(4+Math.min(this.level,3))+.4;
@@ -224,9 +225,13 @@ class Party{
      }
    }
    if(i===3){s.weed=8;this.weedTick=0}
-   if(i===4||i===5||i===10){
-     const n=i===4?16:i===5?4:5;
-     if(i===10)s.kev=3.3;
+   if(i===10){
+     s.kev=POMPES.duree;
+     this.sensKev=p.face;
+     for(let j=0;j<POMPES.n;j++)this.pulses.push({id:i,delay:(j+.5)*POMPES.periode})
+   }
+   if(i===4||i===5){
+     const n=i===4?16:4;
      for(let j=0;j<n;j++)this.pulses.push({id:i,delay:j*(i===4?.18:i===5?.62:.7)})
    }
    if(i===6){
@@ -248,7 +253,11 @@ class Party{
    }else{
      const kev=id===10,r=kev?258:980;
      this.ring(p,r,CREW[id].color,kev?.54:.81,kev?"quake":"music");this.shake=kev?7:4;
-     if(kev)Music.fx("drum");
+     if(kev){
+       this.ring(p,r*.59,"#ffc255",.44,"fissure",this.time);
+       this.sprinkle(p,16,["#ffda53","#fa6b30","#fff5db"],245);
+       Music.fx("impact")
+     }
      for(const m of this.enemies)if(dist(m,p)<r+m.r)this.hit(m,kev?72:37,kev?220:50,heading(p,m),true,id)
    }
  }

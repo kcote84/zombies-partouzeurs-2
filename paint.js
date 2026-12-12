@@ -1,10 +1,10 @@
 "use strict";
 const pictures={};
-const media=["arena","spa","serre","final","heros","idle","morts","portraits","cover"];
+const media=["arena","spa","serre","final","heros","idle","morts","portraits","cover","tuque"];
 function loadArt(){
  return Promise.all(media.map(key=>new Promise((ok,bad)=>{
    const img=pictures[key]=new Image();
-   img.onload=ok;img.onerror=()=>bad(Error(key));img.src="art/"+key+".webp"
+   img.onload=ok;img.onerror=()=>bad(Error(key));img.src="art/"+key+".webp?v=2"
  })))
 }
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -131,7 +131,15 @@ class Painter{
  effect(a){
    const c=this.c,u=1-a.life/a.max,s=this.s,r=a.r*(.05+.95*u);
    c.save();c.translate(this.X(a),this.Y(a));c.globalAlpha=Math.min(1,(1-u)*1.5);
-   if(a.kind==="drum"){
+   if(a.kind==="fissure"){
+     c.scale(this.sx,this.sy*this.mapScale);c.rotate(a.a);
+     for(let j=0;j<8;j++){
+       c.rotate(TAU/8);const v=a.r*(.66+.33*Math.cos(j*3))*Math.min(1,u*5);
+       c.beginPath();c.moveTo(8,0);c.lineTo(.36*v,3);c.lineTo(.6*v,-7);c.lineTo(v,6);
+       c.lineWidth=6;c.strokeStyle="#291227";c.stroke();
+       c.lineWidth=2.4;c.strokeStyle="#ffbb63";c.stroke();
+     }
+   }else if(a.kind==="drum"){
      c.scale(s,s);c.rotate(-.5+u*.88);
      this.bar(-18,-68,0,2,"#200d29",14);this.bar(-18,-68,0,2,"#ffcd60",7);
      this.ellipse(0,0,9,9,"#ffefab","#200d29",3)
@@ -154,16 +162,23 @@ class Painter{
  }
  player(g){
    const p=g.p,s=this.s,x=this.X(p),y=this.Y(p),c=this.c;
-   const kev=g.timers.kev>0;
+   const invKev=g.timers.kev>0,kev=invKev&&g.index===10;
    const step=p.moving?Math.sin(p.walk):0;
-   const hop=kev?Math.abs(Math.cos(g.timers.kev*4.48))*17:Math.abs(step)*9;
+   const hop=kev?0:Math.abs(step)*9;
    const size=113*s,bodyY=y-(35+hop)*s;
    this.ellipse(x,y+13*s,49*s,18*s,"#11061b9f","#ceff21",3);
    this.ellipse(x,y+13*s,39*s,12*s,"#b8ff3c27","#ceff215e",2);
-   if(g.timers.safe>0||p.inv>.45||kev)this.ellipse(x,bodyY,67*s,67*s,"#74ffff24",kev?"#fa8649":"#a3faff",3);
+   if(g.timers.safe>0||p.inv>.45||invKev)this.ellipse(x,bodyY,(kev?99:67)*s,67*s,"#74ffff24",invKev?"#fa8649":"#a3faff",3);
+   if(kev){
+     const sec=POMPES.duree-g.timers.kev,phase=phasePompe(sec);
+     c.save();c.translate(x,y+12*s);c.scale(g.sensKev*s*1.12,s*1.12);
+     dessinePompe(c,pictures.tuque,sec);c.restore();
+     this.label("Kev  "+phase.compte+" / "+POMPES.n,x,y-111*s,Math.max(17,25*s),"#ffe743");
+     return
+   }
    if(p.burst>0)this.bar(x+p.face*15*s,bodyY,x+p.face*38*s,bodyY+Math.sin(p.angle)*18*s,"#ffee8a",5*s);
    const running=p.dash>0||(p.moving&&Math.abs(step)>.45);
-   this.icon(running?"heros":"idle",g.index,x,bodyY,size,p.face,kev?p.face*(.45+hop*.031):p.dash>0?p.face*.35:step*.064+p.face*(p.burst>0?-.07:0),p.hit>0&&Math.sin(p.hit*58)<0?.57:1);
+   this.icon(running?"heros":"idle",g.index,x,bodyY,size,p.face,p.dash>0?p.face*.35:step*.064+p.face*(p.burst>0?-.07:0),p.hit>0&&Math.sin(p.hit*58)<0?.57:1);
    const b=bodyY-size*.54-7;
    c.beginPath();c.moveTo(x,b+4);c.lineTo(x-7,b-6);c.lineTo(x+7,b-6);c.closePath();c.fillStyle="#dbff2c";c.fill();c.lineWidth=1.4;c.strokeStyle="#24122b";c.stroke();
    this.label(g.hero.name,x,b-15,Math.max(16,s*23),"#dcff31")

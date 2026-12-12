@@ -49,6 +49,7 @@ const Music=(()=>{
      else {tone(125,795,.5,.14,"square");tone(79,38,.65,.4);hiss(1300,.25,.21)}
      break;
    case "drum":tone(199,55,.24,.4);hiss(1900,.11,.17);break;
+   case "impact":tone(140,32,.35,.62);tone(60,38,.42,.26,"triangle");hiss(265,.25,.59);hiss(3700,.095,.19);break;
   }
  }
  function tick(dt,zone,boss){
