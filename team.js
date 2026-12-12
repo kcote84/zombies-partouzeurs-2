@@ -17,7 +17,7 @@ const STAGES=[
   {map:"arena",title:"Le chalet",goal:18,boss:"Gros Buck",intro:"Une seule règle de location. Pas de partouze dans le spa. La gang a tenu 12 minutes.",taunt:"Qui a pissé dans mon fût ? Ça goûte la bière légère !",exit:"Le fût est vide. Le spa est plein. Y’a juste personne qui sait plein de quoi.",color:"#ffe343"},
   {map:"spa",title:"Le spa louche",goal:26,boss:"Ginette Point G",intro:"Les jets sont éteints depuis hier. Ça bouillonne encore, câlisse.",taunt:"Le premier qui me parle de chlore, j’y arrache le filtre !",exit:"Le spa est enfin propre. L’inspecteur a quand même demandé de brûler le chalet.",color:"#ff6cbd"},
   {map:"serre",title:"La serre à PY",goal:32,boss:"Bob Marécage",intro:"Du pot bio fertilisé au compost humain. Les plants ont des dents.",taunt:"Mange pas les brownies ! Y’a mon beau-frère dedans.",exit:"La fumée se dissipe. Le DJ a branché la génératrice sur les câbles du défibrillateur.",color:"#baff3d"},
-  {map:"final",title:"Le dernier call",goal:40,boss:"DJ Rigor Mortis",intro:"Ça fait trois jours qu’il dit « une dernière toune ». Arrête le DJ avant le lever du soleil.",taunt:"JUSTE UNE AUTRE ! Après ça, j’vous remets du country.",exit:"Le voisin se plaint enfin du silence. Le proprio garde le dépôt pour le vieux condom dans le grille-pain.",color:"#ff935d"}
+  {map:"final",title:"Le dernier call",goal:40,boss:"DJ Rigor Mortis",intro:"Ça fait trois jours qu’il dit « une dernière toune ». Arrête le DJ avant le lever du soleil.",taunt:"JUSTE UNE AUTRE ! Après ça, j’vous remets du country.",exit:"Le voisin se plaint enfin du silence. Le proprio, lui, veut savoir pourquoi le grille-pain porte une capote.",color:"#ff935d"}
 ];
 const PERKS=[
   ["Grosse canette","Tes canettes font 40 % plus mal.","#ffce29"],
@@ -31,7 +31,7 @@ const BARKS=[
   "Le DJ a mis du slow. Là, ça frotte.",
   "J’ai trouvé le dentier. Il court après moi !",
   "Ça va prendre plus qu’un ostie de Swiffer.",
-  "Le sang, c’est-tu couvert par le dépôt ?",
+  "C’est-tu du sang ou du Clamato, ça ?",
   "Y’en a un qui m’a mordu le cul. C’était-tu un zombie ?",
   "Qui a mis « événement public » sur l’invitation ?",
   "Ta mère demande si on dort ici.",

@@ -73,7 +73,7 @@ function home(){
  window.scrollTo(0,0)
 }
 // Aucun MP4 demandé à l'accueil. Le cadrage est choisi au lancement de la vidéo.
-function filmSrc(mode){return "films/"+mode+".mp4"}
+function filmSrc(mode){return "films/"+mode+".mp4?v=3"}
 let session=null,seen=false;
 try{seen=localStorage.getItem("zpii-intro-v1")==="1"}catch{}
 function finishFilm(reason="skip"){
@@ -139,7 +139,7 @@ function start(apresFilm=false){
  if(!ready)return;
  Music.unlock();Music.fx("pick",6);close();cancelAnimationFrame(frame);
  game=new Party(selected===11?Math.floor(Math.random()*11):selected,after);
- if(apresFilm)game.notice.line="Le dépôt est foutu. Sors les "+game.goal+" premiers zombies du chalet pis sauve la gang !";
+ if(apresFilm)game.notice.line="Trop tard pour le chlore. Sors les "+game.goal+" premiers zombies du chalet pis sauve la gang !";
  document.body.classList.add("ingame");screen.hidden=true;play.hidden=false;
  window.scrollTo(0,0);renderer.resize();displayed=-1;storySeen=null;said=null;
  $("story").hidden=true;$("say").hidden=true;
